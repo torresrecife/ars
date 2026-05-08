@@ -7,4 +7,4 @@ Thumbs.db
 .idea/
 
 # security
-inc/seguranca.php
+inc/config.local.php

@@ -1,31 +1,168 @@
 <?php
 function formata_data_extenso($strDate){
-	$arrMonthsOfYear = array(1 => 'janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro');
+	$arrMonthsOfYear = array(1 => 'janeiro','fevereiro','marÃ§o','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro');
 	$intDayOfMonth = date("d");
 	$intMonthOfYear = date("n");
 	$intYear = date("Y");
 	return $intDayOfMonth . ' de ' . $arrMonthsOfYear[$intMonthOfYear] . ' de ' . $intYear. '.';
 }
 
+function ars_function_escape_identifier($identifier) {
+	$identifier = trim((string) $identifier);
+	if ($identifier === '' || !preg_match('/^[A-Za-z0-9_]+$/', $identifier)) {
+		return '';
+	}
+
+	return '`' . $identifier . '`';
+}
+
+function ars_function_escape_identifier_list($identifiers) {
+	$list = array();
+	foreach ($identifiers as $identifier) {
+		$escaped = ars_function_escape_identifier($identifier);
+		if ($escaped !== '') {
+			$list[] = $escaped;
+		}
+	}
+
+	return $list;
+}
+
+function ars_function_stmt_fetch_all($stmt) {
+	$result = mysqli_stmt_get_result($stmt);
+	if (!$result) {
+		return array();
+	}
+
+	$rows = array();
+	while ($row = mysqli_fetch_array($result)) {
+		$rows[] = $row;
+	}
+
+	return $rows;
+}
+
+function ars_function_prepare_and_fetch_all($conex, $sql, $types = '', $params = array()) {
+	$stmt = mysqli_prepare($conex, $sql);
+	if (!$stmt) {
+		return array();
+	}
+
+	if ($types !== '' && !empty($params)) {
+		$bindParams = array($types);
+		for ($i = 0; $i < count($params); $i++) {
+			$bindParams[] = &$params[$i];
+		}
+		call_user_func_array('mysqli_stmt_bind_param', $bindParams);
+	}
+
+	mysqli_stmt_execute($stmt);
+	$rows = ars_function_stmt_fetch_all($stmt);
+	mysqli_stmt_close($stmt);
+
+	return $rows;
+}
+
+function ars_function_prepare_and_fetch_one($conex, $sql, $types = '', $params = array()) {
+	$rows = ars_function_prepare_and_fetch_all($conex, $sql, $types, $params);
+	return !empty($rows) ? $rows[0] : false;
+}
+
 function fc_select($p_tb,$p_id,$val_id,$val_nome,$usu,$conex,$p_setor=""){
-	$q = mysqli_query($conex,"SELECT $val_id , $val_nome FROM " . $p_tb. " " . ($usu!="" ? "where tipo_usu = " . $usu : "") . " " . ($p_setor!="" ? "and id_setor = " . $p_setor : "") . " GROUP BY " . $val_nome . " ORDER BY " . $val_nome. " ");
+	$table = ars_function_escape_identifier($p_tb);
+	$valId = ars_function_escape_identifier($val_id);
+	$valNome = ars_function_escape_identifier($val_nome);
+	if ($table === '' || $valId === '' || $valNome === '') {
+		return;
+	}
+
+	$sql = "SELECT $valId, $valNome FROM $table";
+	$params = array();
+	$types = '';
+	$whereParts = array();
+	if($usu!=""){
+		$whereParts[] = "`tipo_usu` = ?";
+		$params[] = (int) $usu;
+		$types .= 'i';
+	}
+	if($p_setor!=""){
+		$whereParts[] = "`id_setor` = ?";
+		$params[] = (int) $p_setor;
+		$types .= 'i';
+	}
+	if(!empty($whereParts)){
+		$sql .= " WHERE " . implode(" AND ", $whereParts);
+	}
+	$sql .= " GROUP BY $valNome ORDER BY $valNome";
+	$rows = ars_function_prepare_and_fetch_all($conex, $sql, $types, $params);
 	echo "<option></option>";
 	
-	while($w = mysqli_fetch_array($q)){
+	foreach($rows as $w){
 		echo "<option value='" . $w[$val_id] . "' " . ($w[$val_id] == "$p_id" ? "selected" : "") . ">" . $w[$val_nome] . "</option>";
 	}
 }
 function fc_select_li($p_tb,$p_id,$val_id,$val_nome,$usu,$conex,$p_setor=""){
-	$q = mysqli_query($conex,"SELECT $val_id , $val_nome FROM " . $p_tb. " " . ($usu!="" ? "where tipo_usu = " . $usu : "") . " " . ($p_setor!="" ? "and id_setor = " . $p_setor : "") . " GROUP BY " . $val_nome . " ORDER BY " . $val_nome. " ");	
-	while($w = mysqli_fetch_array($q)){
+	$table = ars_function_escape_identifier($p_tb);
+	$valId = ars_function_escape_identifier($val_id);
+	$valNome = ars_function_escape_identifier($val_nome);
+	if ($table === '' || $valId === '' || $valNome === '') {
+		return;
+	}
+
+	$sql = "SELECT $valId, $valNome FROM $table";
+	$params = array();
+	$types = '';
+	$whereParts = array();
+	if($usu!=""){
+		$whereParts[] = "`tipo_usu` = ?";
+		$params[] = (int) $usu;
+		$types .= 'i';
+	}
+	if($p_setor!=""){
+		$whereParts[] = "`id_setor` = ?";
+		$params[] = (int) $p_setor;
+		$types .= 'i';
+	}
+	if(!empty($whereParts)){
+		$sql .= " WHERE " . implode(" AND ", $whereParts);
+	}
+	$sql .= " GROUP BY $valNome ORDER BY $valNome";
+	$rows = ars_function_prepare_and_fetch_all($conex, $sql, $types, $params);
+	foreach($rows as $w){
 		//echo "<li><a class='icon-16-copy' href='index.php?TIPOPET=".$w[$val_id]."' >" . $w[$val_nome] . "</a></li>";
 		echo "<li><a class='icon-16-copy' href='#' onclick='EnviarDados(\"index.php\",\"$p_id\",".$w[$val_id].");' >" . $w[$val_nome] . "</a></li>";
 	}
 }
 function fc_select_div($p_tb,$p_id,$val_id,$val_nome,$usu,$se,$conex,$p_setor=""){
 	//$SETOR_1 = "";
-	$q = mysqli_query($conex,"SELECT $val_id , $val_nome, nome_pre, nome_pos, id_setor FROM " . $p_tb. " " . ($usu!="" ? "where tipo_usu = " . $usu : "") . " " . ($p_setor!="" ? "and id_setor = " . $p_setor : "") . " GROUP BY " . $val_id . " ORDER BY nome_pre, " . $val_nome. " ");
-	while($w = mysqli_fetch_array($q)){	
+	$table = ars_function_escape_identifier($p_tb);
+	$valId = ars_function_escape_identifier($val_id);
+	$valNome = ars_function_escape_identifier($val_nome);
+	if ($table === '' || $valId === '' || $valNome === '') {
+		return;
+	}
+
+	$sql = "SELECT $valId, $valNome, `nome_pre`, `nome_pos`, `id_setor` FROM $table";
+	$params = array();
+	$types = '';
+	$whereParts = array();
+	if($usu!=""){
+		$whereParts[] = "`tipo_usu` = ?";
+		$params[] = (int) $usu;
+		$types .= 'i';
+	}
+	if($p_setor!=""){
+		$whereParts[] = "`id_setor` = ?";
+		$params[] = (int) $p_setor;
+		$types .= 'i';
+	}
+	if(!empty($whereParts)){
+		$sql .= " WHERE " . implode(" AND ", $whereParts);
+	}
+	$sql .= " GROUP BY $valId ORDER BY `nome_pre`, $valNome";
+	$rows = ars_function_prepare_and_fetch_all($conex, $sql, $types, $params);
+	$SETOR = array();
+	foreach($rows as $w){	
 			$SETOR[$w['id_setor']] .= "<div class='icon-wrapper'>
 							<div class='icon'>";
 								if($se=="E"){
@@ -46,30 +183,39 @@ function fc_select_div($p_tb,$p_id,$val_id,$val_nome,$usu,$se,$conex,$p_setor=""
 	}
 }
 function fc_select_dados($id_input,$conex,$p_setor=""){
-	$q = mysqli_query($conex,"SELECT id_dados, nome_dados FROM tp_dados_tb where id_input = '$id_input' " . ($p_setor!="" ? "and id_setor = " . $p_setor : "") . " ORDER BY nome_dados asc ");
+	$sql = "SELECT `id_dados`, `nome_dados` FROM `tp_dados_tb` WHERE `id_input` = ?";
+	$params = array((string) $id_input);
+	$types = 's';
+	if($p_setor!=""){
+		$sql .= " AND `id_setor` = ?";
+		$params[] = (int) $p_setor;
+		$types .= 'i';
+	}
+	$sql .= " ORDER BY `nome_dados` ASC";
+	$rows = ars_function_prepare_and_fetch_all($conex, $sql, $types, $params);
 	echo "<option></option>";
 	
-	while($w = mysqli_fetch_array($q)){
-		echo "<option value='" . $w['id_dados'] . "' " . ($w[$val_id] == "$p_id" ? "selected" : "") . ">" . $w['nome_dados'] . "</option>";
+	foreach($rows as $w){
+		echo "<option value='" . $w['id_dados'] . "'>" . $w['nome_dados'] . "</option>";
 	}
 }
 
 function fc_select_name($cond,$where,$col,$banco,$conex){
 	if($where!='' && $col !='' && $banco !=''){
 		$campo = explode("|_|",$col);
-		$sel  = " SELECT ";
-		
-		for($i=0;$i<=count($campo);$i++){
-			if($campo[$i] != ''){
-				$sel .= ($i> 0 ? (',' . $campo[$i]) : $campo[$i] );
-			}
+		$escapedColumns = ars_function_escape_identifier_list($campo);
+		$table = ars_function_escape_identifier($banco);
+		$condition = ars_function_escape_identifier($cond);
+		if (empty($escapedColumns) || $table === '' || $condition === '') {
+			return '';
 		}
-		$sel .= " FROM $banco";
-		$sel .= " where $cond = $where";
+
+		$sel  = " SELECT " . implode(',', $escapedColumns);
+		$sel .= " FROM $table";
+		$sel .= " where $condition = ?";
 		$sel .= " limit 1";			
-		$q = mysqli_query($conex,$sel);
-		$w = mysqli_fetch_array($q);
-		return $w[0];
+		$w = ars_function_prepare_and_fetch_one($conex,$sel,'s',array((string) $where));
+		return $w ? $w[0] : '';
 		//return "SELECT $col FROM $banco where $cond = $where limit 1"; //$w[0];
 	}else{
 		return '';
@@ -77,34 +223,34 @@ function fc_select_name($cond,$where,$col,$banco,$conex){
 	
 }
 
-//Maiúscula
+//MaiÃºscula
 function upwords($str){
-	$valor = preg_replace('#\s(como?|d[aeo]s?|desde|para|por|que|sem|sob|sobre|trás)\s#ie', '" ".strtolower("\1")." "', ucwords($str));
+	$valor = preg_replace('#\s(como?|d[aeo]s?|desde|para|por|que|sem|sob|sobre|trÃ¡s)\s#ie', '" ".strtolower("\1")." "', ucwords($str));
 	$valor = str_replace(" E "," e ",$valor);
 	$valor = str_replace("S.a","S.A",$valor);
 	$valor = str_replace(" O "," o ",$valor);
 	$valor = str_replace(" No "," no ",$valor);
 	$valor = str_replace(" N&ordm;"," n&ordm;",$valor);
-	$valor = str_replace(" Nº"," nº",$valor);
+	$valor = str_replace(" NÂº"," nÂº",$valor);
 	$valor = str_replace(" Cpf"," CPF",$valor);
 	return $valor;
 }
 
 function convertemin($term){
-    $palavra = strtr(strtolower($term),"ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖ×ØÙÜÚÞß","àáâãäåæçèéêëìíîïðñòóôõö÷øùüúþÿ");
+    $palavra = strtr(strtolower($term),"Ã€ÃÃ‚ÃƒÃ„Ã…Ã†Ã‡ÃˆÃ‰ÃŠÃ‹ÃŒÃÃŽÃÃÃ‘Ã’Ã“Ã”Ã•Ã–Ã—Ã˜Ã™ÃœÃšÃžÃŸ","Ã Ã¡Ã¢Ã£Ã¤Ã¥Ã¦Ã§Ã¨Ã©ÃªÃ«Ã¬Ã­Ã®Ã¯Ã°Ã±Ã²Ã³Ã´ÃµÃ¶Ã·Ã¸Ã¹Ã¼ÃºÃ¾Ã¿");
     return $palavra;
 }
 
 function limita_caracteres($texto, $limite, $quebra = true){
    $tamanho = strlen($texto);
-   if($tamanho <= $limite){ //Verifica se o tamanho do texto é menor ou igual ao limite
+   if($tamanho <= $limite){ //Verifica se o tamanho do texto Ã© menor ou igual ao limite
       $novo_texto = $texto;
    }else{ // Se o tamanho do texto for maior que o limite
-      if($quebra == true){ // Verifica a opção de quebrar o texto
+      if($quebra == true){ // Verifica a opÃ§Ã£o de quebrar o texto
          $novo_texto = trim(substr($texto, 0, $limite))."...";
-      }else{ // Se não, corta $texto na última palavra antes do limite
-         $ultimo_espaco = strrpos(substr($texto, 0, $limite), " "); // Localiza o útlimo espaço antes de $limite
-         $novo_texto = trim(substr($texto, 0, $ultimo_espaco)).""; // Corta o $texto até a posição localizada
+      }else{ // Se nÃ£o, corta $texto na Ãºltima palavra antes do limite
+         $ultimo_espaco = strrpos(substr($texto, 0, $limite), " "); // Localiza o Ãºtlimo espaÃ§o antes de $limite
+         $novo_texto = trim(substr($texto, 0, $ultimo_espaco)).""; // Corta o $texto atÃ© a posiÃ§Ã£o localizada
       }
    }
    return $novo_texto; // Retorna o valor formatado
@@ -117,8 +263,8 @@ function fc_botoes($valor,$displ){
 }
 function fc_botoes_usu($id_usu,$displ,$nome=""){
 	return "<div id='module-status' style='display:" . $displ . ";'>
-				<span class='editar'><a href='javascript:fc_edit_usu(\"$id_usu\",\"U\");' class='button_del' title='Editar Usuário'>Editar</a></span>
-				<span class='excluir'><a href='javascript:fc_del_usu(\"$id_usu\",\"".utf8_encode($nome)."\");' class='button_del' title='Excluir Usuário'>Excluir</a></span>
+				<span class='editar'><a href='javascript:fc_edit_usu(\"$id_usu\",\"U\");' class='button_del' title='Editar UsuÃ¡rio'>Editar</a></span>
+				<span class='excluir'><a href='javascript:fc_del_usu(\"$id_usu\",\"".utf8_encode($nome)."\");' class='button_del' title='Excluir UsuÃ¡rio'>Excluir</a></span>
 			</div>";
 }
 function fc_botoes_sem($id_sem,$displ,$nome=""){
@@ -199,7 +345,7 @@ function diff_data($data1,$data2){
 	return $diff->format("%a");
 }
 function ultimodia($mes,$ano){
-	return $ultimo_dia = date("t", mktime(0,0,0,$mes,'01',$ano)); // Mágica, plim!
+	return $ultimo_dia = date("t", mktime(0,0,0,$mes,'01',$ano)); // MÃ¡gica, plim!
 }
 function P_semana($mes,$ano,$num,$par){
 	
@@ -229,7 +375,7 @@ function P_semana($mes,$ano,$num,$par){
 	}
 	
 }
-$arrMonths = array(1=>'Janeiro',2=>'Fevereiro',3=>'Março',4=>'Abril',5=>'Maio',6=>'Junho',7=>'Julho',8=>'Agosto',9=>'Setembro',10=>'Outubro',11=>'Novembro',12=>'Dezembro');
+$arrMonths = array(1=>'Janeiro',2=>'Fevereiro',3=>'MarÃ§o',4=>'Abril',5=>'Maio',6=>'Junho',7=>'Julho',8=>'Agosto',9=>'Setembro',10=>'Outubro',11=>'Novembro',12=>'Dezembro');
 
 
 ?>

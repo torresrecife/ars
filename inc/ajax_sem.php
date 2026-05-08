@@ -3,67 +3,113 @@
 include("seguranca.php");
 protegePagina(0);
 
+function ars_sem_post_string($key) {
+	return isset($_POST[$key]) ? trim($_POST[$key]) : '';
+}
+
+function ars_sem_post_int($key) {
+	return isset($_POST[$key]) ? (int) $_POST[$key] : 0;
+}
+
+function ars_sem_stmt_close($stmt) {
+	if ($stmt instanceof mysqli_stmt) {
+		mysqli_stmt_close($stmt);
+	}
+}
+
+function ars_sem_sanitize_year($value) {
+	return str_replace(array('.', ','), '', trim((string) $value));
+}
+
+function ars_sem_empty_to_zero($value) {
+	$value = trim((string) $value);
+	return $value !== '' ? $value : '0';
+}
+
 if($_POST['flag']=="E"){
-	$semanas_id = $_POST['id_sem'];
-	$return = "";
-	$q  = " SELECT * FROM semanas";
-	$q .= " WHERE semanas_id = $semanas_id";
-	$query = mysqli_query($conexao4,$q);
-	$while = mysqli_fetch_row($query);
-	foreach($while as $w){
-		echo $w . "-|-";
+	$semanas_id = ars_sem_post_int('id_sem');
+	$stmt = mysqli_prepare($conexao4, "SELECT * FROM semanas WHERE semanas_id = ? LIMIT 1");
+	if($stmt){
+		mysqli_stmt_bind_param($stmt, "i", $semanas_id);
+		mysqli_stmt_execute($stmt);
+		$result = mysqli_stmt_get_result($stmt);
+		$while = $result ? mysqli_fetch_row($result) : false;
+		ars_sem_stmt_close($stmt);
+		if($while){
+			foreach($while as $w){
+				echo $w . "-|-";
+			}
+		}
 	}
 }elseif($_POST['flag']=="I"){
-	
-	$q  = " SELECT * FROM semanas";
-	$q .= " WHERE mes = '" . $_POST['mes_sem'] . "' and ano = '" . $_POST['ano_sem'] . "' " ;
-	$qsel = mysqli_query($conexao4,$q);
-	if(mysqli_fetch_row($qsel)==0){
-		$i  = " INSERT INTO semanas SET";
-		$i .= " mes = '" 	. $_POST['mes_sem'] 	. "', ";
-		$i .= " ano = '" 	. str_replace('.','',str_replace(',','',$_POST['ano_sem'])) . "', ";
-		$i .= " ini_1 = '" 	. $_POST['ini1_sem'] 	. "', ";
-		$i .= " fim_1 = '" 	. $_POST['fim1_sem'] 	. "', ";
-		$i .= " ini_2 = '" 	. $_POST['ini2_sem'] 	. "', ";
-		$i .= " fim_2 = '" 	. $_POST['fim2_sem'] 	. "', ";
-		$i .= " ini_3 = '" 	. $_POST['ini3_sem'] 	. "', ";
-		$i .= " fim_3 = '" 	. $_POST['fim3_sem'] 	. "', ";
-		$i .= " ini_4 = '" 	. $_POST['ini4_sem'] 	. "', ";
-		$i .= " fim_4 = '" 	. $_POST['fim4_sem'] 	. "', ";
-		$i .= " ini_5 = '" 	. ($_POST['ini5_sem']?$_POST['ini5_sem']:'0') . "', ";
-		$i .= " fim_5 = '" 	. ($_POST['fim5_sem']?$_POST['fim5_sem']:'0') . "', ";
-		$i .= " data_cad  = '" . date("Y-m-d H:i:s") ."', ";
-		$i .= " data_arlt = '" . date("Y-m-d H:i:s") ."'  ";
-		$query = mysqli_query($conexao4,$i);
+	$mes = ars_sem_post_string('mes_sem');
+	$ano = ars_sem_sanitize_year(ars_sem_post_string('ano_sem'));
+	$stmtCheck = mysqli_prepare($conexao4, "SELECT 1 FROM semanas WHERE mes = ? AND ano = ? LIMIT 1");
+	if($stmtCheck){
+		mysqli_stmt_bind_param($stmtCheck, "ss", $mes, $ano);
+		mysqli_stmt_execute($stmtCheck);
+		$resultCheck = mysqli_stmt_get_result($stmtCheck);
+		$exists = $resultCheck ? mysqli_fetch_row($resultCheck) : false;
+		ars_sem_stmt_close($stmtCheck);
+		if($exists){
+			echo 2;
+			exit;
+		}
+	}
+
+	$ini1 = ars_sem_post_string('ini1_sem');
+	$fim1 = ars_sem_post_string('fim1_sem');
+	$ini2 = ars_sem_post_string('ini2_sem');
+	$fim2 = ars_sem_post_string('fim2_sem');
+	$ini3 = ars_sem_post_string('ini3_sem');
+	$fim3 = ars_sem_post_string('fim3_sem');
+	$ini4 = ars_sem_post_string('ini4_sem');
+	$fim4 = ars_sem_post_string('fim4_sem');
+	$ini5 = ars_sem_empty_to_zero(ars_sem_post_string('ini5_sem'));
+	$fim5 = ars_sem_empty_to_zero(ars_sem_post_string('fim5_sem'));
+	$agora = date("Y-m-d H:i:s");
+
+	$stmt = mysqli_prepare($conexao4, "INSERT INTO semanas (mes, ano, ini_1, fim_1, ini_2, fim_2, ini_3, fim_3, ini_4, fim_4, ini_5, fim_5, data_cad, data_arlt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+	if($stmt){
+		mysqli_stmt_bind_param($stmt, "ssssssssssssss", $mes, $ano, $ini1, $fim1, $ini2, $fim2, $ini3, $fim3, $ini4, $fim4, $ini5, $fim5, $agora, $agora);
+		$query = mysqli_stmt_execute($stmt);
+		ars_sem_stmt_close($stmt);
 		if($query){
 			echo 1;
 		}else{
 			echo 3;
 		}
-	}else{
-		echo 2;
 	}
-	
 }elseif($_POST['flag']=="U"){
-	$u  = " UPDATE semanas SET";
-	$u .= " mes   = '" . $_POST['mes_sem']   . "', " ;
-	$u .= " ano   = '" . $_POST['ano_sem']   . "', " ;
-	$u .= " ini_1 = '" . $_POST['ini1_sem'] . "', " ;
-	$u .= " fim_1 = '" . $_POST['fim1_sem'] . "', " ;
-	$u .= " ini_2 = '" . $_POST['ini2_sem'] . "', " ;
-	$u .= " fim_2 = '" . $_POST['fim2_sem'] . "', " ;
-	$u .= " ini_3 = '" . $_POST['ini3_sem'] . "', " ;
-	$u .= " fim_3 = '" . $_POST['fim3_sem'] . "', " ;
-	$u .= " ini_4 = '" . $_POST['ini4_sem'] . "', " ;
-	$u .= " fim_4 = '" . $_POST['fim4_sem'] . "', " ;
-	$u .= " ini_5 = '" . $_POST['ini5_sem'] . "', " ;
-	$u .= " fim_5 = '" . $_POST['fim5_sem'] . "', " ;
-	$u .= " data_arlt  = '" . date("Y-m-d H:i:s") . "' " ;
-	$u .= " WHERE semanas_id = " . $_POST['id_sem'] . " " ;
-	$query = mysqli_query($conexao4,$u);
+	$semanas_id = ars_sem_post_int('id_sem');
+	$mes = ars_sem_post_string('mes_sem');
+	$ano = ars_sem_post_string('ano_sem');
+	$ini1 = ars_sem_post_string('ini1_sem');
+	$fim1 = ars_sem_post_string('fim1_sem');
+	$ini2 = ars_sem_post_string('ini2_sem');
+	$fim2 = ars_sem_post_string('fim2_sem');
+	$ini3 = ars_sem_post_string('ini3_sem');
+	$fim3 = ars_sem_post_string('fim3_sem');
+	$ini4 = ars_sem_post_string('ini4_sem');
+	$fim4 = ars_sem_post_string('fim4_sem');
+	$ini5 = ars_sem_post_string('ini5_sem');
+	$fim5 = ars_sem_post_string('fim5_sem');
+	$agora = date("Y-m-d H:i:s");
+	$stmt = mysqli_prepare($conexao4, "UPDATE semanas SET mes = ?, ano = ?, ini_1 = ?, fim_1 = ?, ini_2 = ?, fim_2 = ?, ini_3 = ?, fim_3 = ?, ini_4 = ?, fim_4 = ?, ini_5 = ?, fim_5 = ?, data_arlt = ? WHERE semanas_id = ?");
+	if($stmt){
+		mysqli_stmt_bind_param($stmt, "sssssssssssssi", $mes, $ano, $ini1, $fim1, $ini2, $fim2, $ini3, $fim3, $ini4, $fim4, $ini5, $fim5, $agora, $semanas_id);
+		mysqli_stmt_execute($stmt);
+		ars_sem_stmt_close($stmt);
+	}
 	echo 1;
 }elseif($_POST['flag']=="D"){
-	mysqli_query($conexao4,"DELETE FROM `semanas` WHERE `semanas_id`='" . $_POST['id_sem'] . "' LIMIT 1");
+	$semanas_id = ars_sem_post_int('id_sem');
+	$stmt = mysqli_prepare($conexao4, "DELETE FROM semanas WHERE semanas_id = ? LIMIT 1");
+	if($stmt){
+		mysqli_stmt_bind_param($stmt, "i", $semanas_id);
+		mysqli_stmt_execute($stmt);
+		ars_sem_stmt_close($stmt);
+	}
 	echo 1;
 }
 
