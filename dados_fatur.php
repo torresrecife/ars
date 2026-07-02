@@ -39,10 +39,14 @@ if($codig_lnc!=""){
 	$querys .= " p.CodigoProcesso as 'Codigo', ";
 	$querys .= " p.Comarca as 'comarca',";
 	$querys .= " p.UFComarca as 'estado', ";
+	$querys .= " p.Cartorio as 'Cartorio', ";
+	$querys .= " l.CodigoLancamento as 'CodigoLancamento', ";
+	$querys .= " p.IdentificadorContratante as 'IdentificadorContratante', ";
 	$querys .= " (select top 1 pp.Pessoa from v_Parte_Processo as pp WITH (NOLOCK) where pp.TipoPessoa='Réu' and pp.CodigoProcesso=p.CodigoProcesso) as 'Adverso', ";
 	$querys .= " (select top 1 pp.Pessoa from v_Parte_Processo as pp WITH (NOLOCK) where pp.TipoPessoa='Autor' and pp.CodigoProcesso=p.CodigoProcesso) as 'Adverso2', ";
 	$querys .= " p.Area, ";
-	$querys .= " p.NumeroProcessoCNJ as 'Processo', ";
+	$querys .= " p.NumeroProcesso as 'Processo', ";
+	$querys .= " p.NumeroProcessoCNJ as 'ProcessoCNJ', ";
 	$querys .= " p.ContaContratoNeoCobranca as 'ContaContratoNeoCobranca', ";
 	$querys .= " l.TipoLancamento as 'Andamento', ";
 	$querys .= " l.valor as 'valores', ";
@@ -59,11 +63,16 @@ $html_camp .= "<table align='center' width='70%' id='tbf1' border='1' cellspacin
 $html_camp .= "<tr bgcolor='#ebebeb' >";
 $html_camp .= "<th align='center' class='comFiltro'><b>N.</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Código</b></td>";
-$html_camp .= "<th align='center' class='comFiltro'><b>Adverso</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>Autor</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>Réu</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Processo</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>Processo CNJ</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Conta</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Comarca</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>UF</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>Cartório</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>Cod Lancamento</b></td>";
+$html_camp .= "<th align='center' class='comFiltro'><b>N. Contratante</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Andamento</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>Valor</b></td>";
 $html_camp .= "<th align='center' class='comFiltro'><b>D.Evento</b></td>";
@@ -88,18 +97,24 @@ while($wr = sqlsrv_fetch_array($qr, SQLSRV_FETCH_ASSOC)){
 	$comarca 	= htmlentities(remove_uf($wr['comarca']));
 	$pasta 		= $wr['Codigo'];
 	$processo	= $wr['Processo'];
+	$processoCNJ = $wr['ProcessoCNJ'];
 	$html_camp .= "<tr>";
 	$html_camp .= "<td align='center' class='cls_td'>" . $n++ . "</td>";
 	$html_camp .= "<td align='center' class='cls_real' onclick='enviar_neo(" . $wr['Codigo'] . ")'>" . $wr['Codigo'] . "</td>";
 	if($wr['Area'] === 'PASSIVAS') {
 		$html_camp .= "<td align='center'>" . $wr['Adverso2'] . "</td>";
+		$html_camp .= "<td align='center'>" . $wr['Adverso'] . "</td>";
 	} else {
 		$html_camp .= "<td align='center'>" . $wr['Adverso'] . "</td>";	
 	}
-	$html_camp .= "<td align='center'>" . ($processo==""?"-":$processo) . "</td>";
+	$html_camp .= "<td align='center'>" . ($processo==""?"-":formatarProcesso($processo)) . "</td>";
+	$html_camp .= "<td align='center'>" . ($processoCNJ==""?"-":formatarProcesso($processoCNJ)) . "</td>";
 	$html_camp .= "<td align='center'>" . $wr['ContaContratoNeoCobranca']. "</td>";
 	$html_camp .= "<td align='center'>" . $comarca. "</td>";
 	$html_camp .= "<td align='center'>" . $estado . "</td>";
+	$html_camp .= "<td align='center'>" . $wr['Cartorio'] . "</td>";
+	$html_camp .= "<td align='center'>" . $wr['CodigoLancamento'] . "</td>";
+	$html_camp .= "<td align='center'>" . $wr['IdentificadorContratante'] . "</td>";
 	$html_camp .= "<td align='center'>" . $wr['Andamento'] . "</td>";
 	$html_camp .= "<td align='right' class='cls_rs'> " . number_format($wr['valores'],2,",",".") . " </td>";
 	$vtotal += $wr['valores']; 
