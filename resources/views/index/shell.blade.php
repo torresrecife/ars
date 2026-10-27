@@ -193,6 +193,7 @@
 			['key' => 'andamentos', 'label' => __('Progress'), 'url' => url('andamentos'), 'active' => $currentSection === 'andamentos'],
 			['key' => 'regioes', 'label' => __('Regions'), 'url' => url('regioes'), 'active' => $currentSection === 'regioes'],
 			['key' => 'semanas', 'label' => __('Weeks'), 'url' => url('semanas'), 'active' => $currentSection === 'semanas'],
+			['key' => 'bug-reports', 'label' => 'Relatos de problemas', 'url' => route('bug-reports.index'), 'active' => $currentSection === 'bug-reports'],
 		];
 	} elseif ($currentLevel === 'GER') {
 		$adminLinks = [
@@ -216,6 +217,7 @@
 		'semanas' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v4"/><path d="M17 3v4"/><path d="M4 9h16"/><rect x="4" y="5" width="16" height="16" rx="2"/></svg>',
 		'back' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg>',
 		'logout' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17H5V7h5"/><path d="M14 8l4 4-4 4"/><path d="M18 12H9"/></svg>',
+		'bug-reports' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H8l-4 4z"/><path d="M8 9h8M8 13h5"/></svg>',
 		'menu' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>',
 		'action' => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
 	];
@@ -308,6 +310,9 @@
 					</div>
 				</div>
 				<div class="ars-shell__topbar-actions">
+					<button type="button" data-bug-report-trigger data-bug-report-url="{{ route('bug-reports.create', ['source_url' => url()->full(), 'source_route' => optional(request()->route())->getName()]) }}" class="ars-shell__action-button ars-shell__action-link">
+						<span>Reportar um problema</span>
+					</button>
 					@if ($currentUser->name() !== '')
 						<div class="ars-shell__meta-chip">{{ __('User') }}: {{ e($currentUser->name()) }}</div>
 					@endif
@@ -419,6 +424,49 @@
 		}
 
 		root.classList.remove('is-mobile-open');
+	});
+}());
+</script>
+<script type="text/javascript">
+(function () {
+	var trigger = document.querySelector('[data-bug-report-trigger]');
+	if (!trigger) return;
+	trigger.addEventListener('click', async function () {
+		var originalLabel = trigger.innerHTML;
+		try {
+			if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+				window.location.href = trigger.getAttribute('data-bug-report-url');
+				return;
+			}
+			trigger.disabled = true;
+			trigger.innerHTML = '<span>Escolha a tela do problema...</span>';
+			var stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+			var track = stream.getVideoTracks()[0];
+			var canvas = document.createElement('canvas');
+			var frame;
+			if (window.ImageCapture) {
+				frame = await new ImageCapture(track).grabFrame();
+				var scale = Math.min(1, 1600 / frame.width);
+				canvas.width = Math.round(frame.width * scale);
+				canvas.height = Math.round(frame.height * scale);
+				canvas.getContext('2d').drawImage(frame, 0, 0, canvas.width, canvas.height);
+			} else {
+				var video = document.createElement('video');
+				video.srcObject = stream; video.muted = true; video.playsInline = true;
+				await new Promise(function (resolve, reject) { video.onloadedmetadata = resolve; video.onerror = reject; });
+				await video.play();
+				await new Promise(function (resolve) { setTimeout(resolve, 250); });
+				var videoScale = Math.min(1, 1600 / video.videoWidth);
+				canvas.width = Math.round(video.videoWidth * videoScale); canvas.height = Math.round(video.videoHeight * videoScale);
+				canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+			}
+			stream.getTracks().forEach(function (item) { item.stop(); });
+			sessionStorage.setItem('ars_bug_report_capture', canvas.toDataURL('image/jpeg', 0.88));
+			window.location.href = trigger.getAttribute('data-bug-report-url');
+		} catch (error) {
+			trigger.disabled = false;
+			trigger.innerHTML = originalLabel;
+		}
 	});
 }());
 </script>

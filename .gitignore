@@ -5,6 +5,9 @@ Thumbs.db
 .ddev/
 .playwright-mcp/
 vendor/
+!public/vendor/
+!public/vendor/tui-image-editor/
+!public/vendor/tui-image-editor/**
 node_modules/
 .env
 .phpunit.result.cache

@@ -2,5 +2,7 @@
     "/build/js/app.js": "/build/js/app.js",
     "/build/css/app.css": "/build/css/app.css",
     "/build/js/ars-modules.js": "/build/js/ars-modules.js",
-    "/build/js/ars-details.js": "/build/js/ars-details.js"
+    "/build/js/ars-details.js": "/build/js/ars-details.js",
+    "/vendor/tui-image-editor/tui-image-editor.min.js": "/vendor/tui-image-editor/tui-image-editor.min.js",
+    "/vendor/tui-image-editor/tui-image-editor.min.css": "/vendor/tui-image-editor/tui-image-editor.min.css"
 }

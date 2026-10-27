@@ -11,6 +11,8 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/index', 'HomeController@webIndex')->name('legacy.home');
     Route::get('/logout', 'AuthController@logout')->name('logout');
+    Route::get('/reportar-problema', 'BugReportController@create')->name('bug-reports.create');
+    Route::post('/reportar-problema', 'BugReportController@store')->name('bug-reports.store');
     Route::post('/ajax/newpass', 'AuthController@updateOwnPassword')->name('ajax.newpass');
     Route::post('/ajax/select', 'SelectController@webAjax')->name('ajax.select');
     Route::match(['get', 'post'], '/detalhes/andamentos', 'AndamentoDetailController@webIndex')->name('detalhes.andamentos');
@@ -21,6 +23,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/producao', 'HomeController@webSectionPage')->defaults('section', 'producao')->name('producao');
     Route::get('/relatorio', 'HomeController@webRelatorio')->name('relatorio');
     Route::middleware('can:access-admin')->group(function () {
+        Route::get('/admin/relatos', 'BugReportController@index')->name('bug-reports.index');
+        Route::get('/admin/relatos/{id}', 'BugReportController@show')->name('bug-reports.show');
+        Route::patch('/admin/relatos/{id}', 'BugReportController@update')->name('bug-reports.update');
+        Route::get('/admin/relatos/{id}/anexo', 'BugReportController@attachment')->name('bug-reports.attachment');
         Route::get('/admin', 'HomeController@webSectionPage')->defaults('section', 'admin')->name('admin');
         Route::get('/metas', 'HomeController@webMetas')->middleware('can:viewAny,App\\Models\\MetaAndamento')->name('metas');
     });

@@ -19,6 +19,9 @@ mix
         'js/modules/details.js',
     ], 'public/build/js/ars-details.js')
     .sass('resources/sass/app.scss', 'public/build/css')
+    .copy('node_modules/tui-image-editor/dist/tui-image-editor.min.js', 'public/vendor/tui-image-editor/tui-image-editor.min.js')
+    .copy('node_modules/tui-image-editor/dist/tui-image-editor.min.css', 'public/vendor/tui-image-editor/tui-image-editor.min.css')
+    .copyDirectory('node_modules/tui-image-editor/dist/svg', 'public/vendor/tui-image-editor/svg')
     .options({
         processCssUrls: false,
     });
