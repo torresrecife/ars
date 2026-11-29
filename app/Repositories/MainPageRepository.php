@@ -55,7 +55,8 @@ class MainPageRepository
 			->select(array('area_id', 'area_nome'))
 			->where('area_status', 'Y');
 
-		if ((string) $userLevel !== 'ADM') {
+		// Sem setor (0) ve todos, como no relatorio (resolveAreaTitle) e no listAreas.
+		if ((string) $userLevel !== 'ADM' && (int) $userSectorId !== 0) {
 			$query->where('area_id', (int) $userSectorId);
 		}
 
