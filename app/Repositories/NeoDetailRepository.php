@@ -19,10 +19,9 @@ class NeoDetailRepository extends NeoSqlsrvRepository
 			FROM v_Processo AS p WITH (NOLOCK)
 			JOIN v_Lancamento_Processo AS l WITH (NOLOCK) ON l.CodigoProcesso = p.CodigoProcesso
 			WHERE l.CodigoLancamento IN (" . $codeList . ")
-			ORDER BY l.DataHora_Evento ASC
 		";
 
-		return $this->fetchAll($query);
+		return $this->fetchAll($this->onePerLancamento($query));
 	}
 
 	public function andamentoDetails(array $codes)
@@ -62,9 +61,8 @@ class NeoDetailRepository extends NeoSqlsrvRepository
 		";
 
 		$query .= $this->buildFinancialBaseConditions($carteiraCodes, $carteiraMode, $ufCodes, $month, $year, $week);
-		$query .= ' ORDER BY l.DataHora_Evento ASC';
 
-		return $this->fetchAll($query);
+		return $this->fetchAll($this->onePerLancamento($query));
 	}
 
 	public function andamentoDetailsByContext(array $typeNames, array $carteiraCodes, $carteiraMode, $month, $year, array $week = array(), array $ufCodes = array())
@@ -110,6 +108,23 @@ class NeoDetailRepository extends NeoSqlsrvRepository
 			FORMAT(l.DataHora_Evento, 'dd/MM/yyyy', 'en-US') as DataEvento,
 			FORMAT(l.DataHora_Evento, 'dd/MM/yyyy', 'en-US') as DataCadastro
 		";
+	}
+
+	/**
+	 * A v_Processo tem uma linha por contrato: processo com dois contratos repetia o mesmo
+	 * lancamento (KANARS1-4). Fica uma linha por lancamento, com o menor contrato entre os que
+	 * passaram nos filtros (como o minimalContratoCondition dos andamentos).
+	 */
+	private function onePerLancamento($query)
+	{
+		$query = preg_replace(
+			'/\bFROM v_Processo AS p\b/',
+			",\n\t\t\t\tROW_NUMBER() OVER (PARTITION BY l.CodigoLancamento ORDER BY p.NumeroContratoNeoCobranca) AS ars_linha_contrato,\n\t\t\t\tl.DataHora_Evento AS ars_ordem_evento\n\t\t\tFROM v_Processo AS p",
+			$query,
+			1
+		);
+
+		return "SELECT x.* FROM (" . $query . ") AS x WHERE x.ars_linha_contrato = 1 ORDER BY x.ars_ordem_evento ASC, x.CodigoLancamento ASC";
 	}
 
 	private function andamentoProcessColumns()
